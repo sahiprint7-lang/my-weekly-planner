@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#153d35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="برنامه من">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>برنامه هفتگی من</title>
+<style>
+:root{color-scheme:light;--bg:#f4f6f3;--card:#fff;--ink:#172b25;--muted:#738078;--green:#176b50;--pale:#e5f3ec;--line:#e4e9e5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Tahoma,sans-serif}
+main{max-width:620px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+header{background:#153d35;color:white;border-radius:24px;padding:22px 20px;margin-bottom:16px}
+h1{font-size:23px;margin:0 0 6px}header p{margin:0;color:#d4e5dc;font-size:13px}
+.today{font-size:12px;color:#d4e5dc;margin-top:12px}
+.stats{background:var(--card);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 4px 18px #18382a0b}
+.statrow{display:flex;align-items:center;justify-content:space-between;gap:12px}.percent{font-size:28px;font-weight:800;color:var(--green)}
+.track{height:9px;border-radius:20px;background:#e8eee9;overflow:hidden;margin-top:12px}.fill{height:100%;width:0;background:#29966c;border-radius:20px;transition:width .2s}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:14px 0}
+.day{border:1px solid var(--line);background:white;border-radius:12px;padding:11px 2px;color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.day.active{background:var(--green);border-color:var(--green);color:white;font-weight:700}
+.card{background:var(--card);border-radius:20px;padding:8px 16px;box-shadow:0 4px 18px #18382a0b}
+.task{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.task:last-child{border-bottom:0}.task input{appearance:none;width:23px;height:23px;flex:none;border:1.7px solid #b8c5bc;border-radius:8px;margin:0;display:grid;place-items:center}
+.task input:checked{background:var(--green);border-color:var(--green)}
+.task input:checked:after{content:"✓";color:white;font-size:16px;font-weight:800}
+.task span{font-size:14px;line-height:1.7}.task input:checked+span{color:#87948b;text-decoration:line-through}
+.actions{display:flex;gap:8px;margin-top:14px}.actions button{flex:1;border:1px solid var(--line);border-radius:12px;background:white;padding:12px 8px;font:inherit;font-size:12px;color:var(--ink)}
+.note{font-size:11px;color:var(--muted);line-height:1.8;text-align:center;margin:14px 4px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>برنامه هفتگی من 🌿</h1>
+<p>هر روز یک قدم به نظم و هدف‌هات نزدیک‌تر شو.</p>
+<div class="today" id="dateText"></div>
+</header>
+<section class="stats">
+<div class="statrow"><div><strong id="dayTitle">شنبه</strong><div style="font-size:12px;color:var(--muted);margin-top:4px" id="countText">۰ از ۱۸ کار انجام شده</div></div><div class="percent" id="percent">۰٪</div></div>
+<div class="track"><div class="fill" id="fill"></div></div>
+</section>
+<nav class="days" id="days" aria-label="روزهای هفته"></nav>
+<section class="card" id="tasks"></section>
+<div class="actions">
+<button id="clear">پاک کردن تیک‌های این روز</button>
+<button id="today">رفتن به امروز</button>
+</div>
+<p class="note">تیک‌ها روی همین دستگاه ذخیره می‌شوند. هر روز وضعیت جداگانه دارد و با شروع هفتهٔ جدید، هفتهٔ تازه‌ای نمایش داده می‌شود.</p>
+</main>
+<script>
+const tasks=[
+"بیدار شدن تا ۷",
+"وعده قبل باشگاه",
+"آماده کردن صبحانه",
+"باشگاه رفتن تا ۹",
+"صبحانه تا ۹:۳۰",
+"حساب کتاب تا ۱۰",
+"استفاده بهینه در زمان کار",
+"یادگیری در بیکاری",
+"نهار تا ۲",
+"دوش و استراحت",
+"فعالیت در اینستا",
+"سرکار ۴:۳۰ قهوه تا ۹",
+"رضایت انجام کار",
+"شام تا ۱۰",
+"شستن ظرف و مسواک و ...",
+"آماده کردن لیست برنامه فردا",
+"مطالعه و نوشتن، شکرگزاری",
+"خواب قبل ۱۱:۳۰"
+];
+const names=["شنبه","یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه"];
+const fa=n=>new Intl.NumberFormat("fa-IR").format(n);
+const pad=n=>String(n).padStart(2,"0");
+function iso(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function startSaturday(d){let x=new Date(d.getFullYear(),d.getMonth(),d.getDate());let back=(x.getDay()+1)%7;x.setDate(x.getDate()-back);return x}
+const todayDate=new Date();let weekStart=startSaturday(todayDate);let selected=Math.floor((new Date(todayDate.getFullYear(),todayDate.getMonth(),todayDate.getDate())-weekStart)/86400000);
+let store={};try{store=JSON.parse(localStorage.getItem("weekly-checklist-v1")||"{}")}catch(e){}
+function dateFor(i){let d=new Date(weekStart);d.setDate(d.getDate()+i);return d}
+function key(){return iso(dateFor(selected))}
+function state(){return store[key()]||Array(tasks.length).fill(false)}
+function save(arr){store[key()]=arr;localStorage.setItem("weekly-checklist-v1",JSON.stringify(store));render()}
+function render(){
+ document.getElementById("dateText").textContent="امروز: "+new Intl.DateTimeFormat("fa-IR",{weekday:"long",year:"numeric",month:"long",day:"numeric"}).format(todayDate);
+ document.getElementById("dayTitle").textContent=names[selected];
+ const arr=state(),n=arr.filter(Boolean).length,p=Math.round(n/tasks.length*100);
+ document.getElementById("countText").textContent=fa(n)+" از "+fa(tasks.length)+" کار انجام شده";
+ document.getElementById("percent").textContent=fa(p)+"٪";document.getElementById("fill").style.width=p+"%";
+ const days=document.getElementById("days");days.innerHTML="";
+ names.forEach((name,i)=>{let b=document.createElement("button");b.className="day"+(i===selected?" active":"");b.textContent=name;b.onclick=()=>{selected=i;render()};days.appendChild(b)});
+ const root=document.getElementById("tasks");root.innerHTML="";
+ tasks.forEach((t,i)=>{let label=document.createElement("label");label.className="task";let input=document.createElement("input");input.type="checkbox";input.checked=!!arr[i];input.onchange=()=>{let a=state();a[i]=input.checked;save(a)};let span=document.createElement("span");span.textContent=(i+1)+". "+t;label.append(input,span);root.appendChild(label)});
+}
+document.getElementById("clear").onclick=()=>{if(confirm("تیک‌های این روز پاک شوند؟"))save(Array(tasks.length).fill(false))};
+document.getElementById("today").onclick=()=>{weekStart=startSaturday(todayDate);selected=Math.floor((new Date(todayDate.getFullYear(),todayDate.getMonth(),todayDate.getDate())-weekStart)/86400000);render()};
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+render();
+</script>
+</body></html>
